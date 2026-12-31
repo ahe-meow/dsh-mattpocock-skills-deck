@@ -302,6 +302,8 @@ export const VC_PROTO_STYLE_COMPOSER: string[] = [
   "[data-vc-shell] .composer-stash-split { position: relative; display: inline-flex; align-items: center; gap: 2px; }",
   "[data-vc-shell] .composer-stash-arrow { cursor: pointer; padding: 0 4px; color: var(--vcs-dim); font-size: 11px; background: none; border: 0; }",
   "[data-vc-shell] .composer-stash-items { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 8; display: flex; flex-direction: column; gap: 4px; width: min(320px, calc(100vw - 48px)); padding: 8px; border: 1px solid var(--vcs-line); border-radius: 8px; background: var(--vcs-panel); }",
+  // #1：hidden 属性要压过上面的 display: flex；不收口的话菜单默认一直展开，一进改动页就看到版本门说明。
+  "[data-vc-shell] .composer-stash-items[hidden] { display: none; }",
   "[data-vc-shell] .composer-stash-hint { margin: 0 0 2px; color: var(--vcs-dim); font-size: 12px; }",
   "[data-vc-shell] .composer-stash-item { display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 6px 8px; color: var(--vcs-fg); cursor: pointer; }",
   "[data-vc-shell] .composer-stash-item:hover { background: var(--vcs-raised); border-color: var(--vcs-line); }",

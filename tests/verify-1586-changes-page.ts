@@ -598,6 +598,10 @@ async function main() {
   //   现在主按钮与三种收法都带一句默认说明。
   const defaultMsgUses = commitSrc.split("message: t('vc.changes.stash.defaultMessage')").length - 1
   check(defaultMsgUses === 2, 'F6 主按钮与三种收法都带默认贮藏说明（提交区没有说明输入框，不带就会被宿主按「说明不合格」拒；实得 ' + String(defaultMsgUses) + ' 处）')
+  // #1：菜单容器带 hidden，但常驻样式 display: flex 会压过浏览器的 [hidden] 默认隐藏；必须有一条
+  //   .composer-stash-items[hidden] { display: none } 收口，否则一进改动页菜单与版本门说明就常驻展开。
+  const composerCssSrc = sourceText('src/client/views/versionControl/vcProtoComposer.ts')
+  check(/\[data-vc-shell\]\s*\.composer-stash-items\[hidden\]\s*\{[^}]*display\s*:\s*none/.test(composerCssSrc), 'F7 储藏菜单收起时 hidden 真的隐藏：样式表给 .composer-stash-items[hidden] 补 display: none（压过常驻的 display: flex）')
 
   await printGateResult(GATE, total, failed)
   process.exit(failed ? 1 : 0)
