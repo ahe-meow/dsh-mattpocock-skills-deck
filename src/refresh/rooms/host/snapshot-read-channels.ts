@@ -179,7 +179,7 @@ export function createSnapshotReadChannels(deps: SnapshotReadChannelsDeps): {
       const failure = ctx as ReadFailure
       const why = String(failure.error || '')
       // 还没选后端，或选了 GitHub 但目录还不是 Git 仓库 / 读不到仓库身份：没有库可读。
-      // 回版本 0 的三格成功回包，让客户端装上空快照并显示「选后端 / 创建并发布」引导；
+      // 回版本 0 的成功回包（ok:true + unconfigured:true），让客户端装上空快照并显示「选后端 / 创建并发布」引导；
       // 若按 env 失败往上抛，客户端每拍版本查询失败，界面会停在「探测中 / 报错」。
       if (failure.errorKind === 'env' && /还没选后端|认不出这个工作区的仓库身份|还没就绪/.test(why)) {
         const raw = (args && typeof args.cwd === 'string') ? args.cwd : ''
@@ -190,7 +190,7 @@ export function createSnapshotReadChannels(deps: SnapshotReadChannelsDeps): {
           const sel = await selectEarly({ cwd, backendId: (args && args.backendId) || undefined })
           backend = String((sel && sel.backendId) || '')
         } catch (e) {}
-        return { version: 0, workspaceKey: cwd, backend }
+        return { ok: true, version: 0, workspaceKey: cwd, backend, unconfigured: true }
       }
       return failure
     }

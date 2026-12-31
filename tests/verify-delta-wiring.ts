@@ -172,7 +172,7 @@ async function run() {
   // #1429 D4：探针电话改由 probe-handler.ts 直接组装（只收 16 个探针依赖，多余的不再传）。
   const comments = probeMod.createProbeHandler({
     canonicalKey: async (p) => String(p),
-    selectEarly: async () => null,          // 探测走 GitHub 那一条（窗口索引 + 行级增量）
+    selectEarly: async () => ({ backendId: 'github' }),          // 探测走 GitHub 那一条（窗口索引 + 行级增量）
     isComposerSelection: () => false,
     getTrackerRegistry: async () => null,
     getPlatform: async () => ({ path: path.posix }),

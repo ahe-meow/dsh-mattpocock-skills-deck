@@ -442,8 +442,8 @@ export function createRepoKeys(deps: RepoKeysDeps) {
       if (git) {
         try {
           const r: any = await execProc([git, '-C', execCwd, 'rev-parse', '--is-inside-work-tree'], execCwd, 'repo-key')
-          if (r.ok && /^false\s*$/i.test(String(r.text || '').trim())) return { kind: 'none' }
-          if (!r.ok && (r.code === 128 || /not a git repository|not a work tree/i.test(String(r.error || '')))) return { kind: 'none' }
+          if (r && r.ok && /^false\s*$/i.test(String(r.text || '').trim())) return { kind: 'none' }
+          if (r && !r.ok && (r.code === 128 || /not a git repository|not a work tree/i.test(String(r.error || '')))) return { kind: 'none' }
         } catch (e) {}
       }
       return null

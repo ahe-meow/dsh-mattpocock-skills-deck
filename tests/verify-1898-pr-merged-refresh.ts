@@ -447,7 +447,7 @@ async function main(): Promise<void> {
     function probeDeps(overrides?: Record<string, unknown>): any {
       return Object.assign({
         canonicalKey: async function (c: any): Promise<any> { return c },
-        selectEarly: async function (): Promise<any> { return {} },
+        selectEarly: async function (): Promise<any> { return { backendId: 'github' } },
         isComposerSelection: function (): boolean { return false },
         getTrackerRegistry: async function (): Promise<any> { return {} },
         getPlatform: async function (): Promise<any> { return {} },

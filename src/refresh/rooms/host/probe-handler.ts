@@ -170,6 +170,11 @@ export function createProbeHandler(deps: ProbeHandlerDeps): { handleProbe: (args
     // 第一性原理分发：经 index 从会话启停模块转供给共享判据（H4 同例），不各留一份拷贝。
     // markdown 等走轻量 list 探针，github 仍走 gh issue index
     const _selProbe: any = await selectEarly({ cwd, backendId: (args && args.backendId) || undefined })
+    if (!_selProbe || !_selProbe.backendId) {
+      cwdRef.backendId = ''
+      cwdRef.repoIdentity = ''
+      return { ok: true, changed: false, mode: 'unconfigured', reason: 'no-backend', repo: null, count: 0, since: '' }
+    }
     const useProbeTracker: any = isComposerSelection(_selProbe)
     if (useProbeTracker) {
       try {
@@ -279,7 +284,7 @@ export function createProbeHandler(deps: ProbeHandlerDeps): { handleProbe: (args
         if (_probeMsg.indexOf('无法解析 owner/repo') >= 0) {
           cwdRef.backendId = String((_selProbe && _selProbe.backendId) || '')
           cwdRef.repoIdentity = ''
-          return { ok: true, changed: false, mode: 'unconfigured', reason: (_selProbe && _selProbe.backendId) ? 'no-repo' : 'no-backend', repo: null, count: 0, since: '' }
+          return { ok: true, changed: false, mode: 'unconfigured', reason: 'no-repo', repo: null, count: 0, since: '' }
         }
         return { ok: false, error: _probeMsg, errorKind: kindOf(_probeErr) }
       }

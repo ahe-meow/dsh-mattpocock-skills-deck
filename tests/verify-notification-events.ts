@@ -464,7 +464,7 @@ if (S) {
   let probeWritePatch: any = null
   const probe = probeMod.createProbeHandler({
     canonicalKey: async (c: string) => c,
-    selectEarly: async () => null,
+    selectEarly: async () => ({ backendId: 'github' }),
     isComposerSelection: () => false,
     getTrackerRegistry: async () => ({ get: () => null }),
     getPlatform: async () => ({ ident: 'test' }),
