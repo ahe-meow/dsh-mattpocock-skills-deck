@@ -270,7 +270,19 @@ export function createProbeHandler(deps: ProbeHandlerDeps): { handleProbe: (args
       if (roundBudget && remote && remote.ok === false && remote.budget && remote.budget.refused > 0) {
         return { ok: true, changed: false, mode: 'throttled', reason: 'fallback-budget-exhausted', count: 0, since: '' }
       }
-      if (!remote || remote.ok !== true) return { ok: false, error: errText((remote && remote.error) || 'probe 失败'), errorKind: kindOf(remote && remote.error) }
+      if (!remote || remote.ok !== true) {
+        const _probeErr: any = (remote && remote.error) || 'probe 失败'
+        const _probeMsg: string = String(errText(_probeErr))
+        // 还没选后端，或选了 GitHub 后端但目录不是 Git 仓库、也没有 remote 时，取数层会回
+        // 「无法解析 owner/repo」。这是工作区还没配置好，不是环境故障：回 unconfigured，
+        // 面板才能停在「创建并发布 / 切换后端」引导上，不再每拍报红并重试。
+        if (_probeMsg.indexOf('无法解析 owner/repo') >= 0) {
+          cwdRef.backendId = String((_selProbe && _selProbe.backendId) || '')
+          cwdRef.repoIdentity = ''
+          return { ok: true, changed: false, mode: 'unconfigured', reason: (_selProbe && _selProbe.backendId) ? 'no-repo' : 'no-backend', repo: null, count: 0, since: '' }
+        }
+        return { ok: false, error: _probeMsg, errorKind: kindOf(_probeErr) }
+      }
       const repo: any = remote.repo
       // #1885 评审修复：这一支的库身份就在 remote 上（窗口扫描的同一份），回包版本读它。
       cwdRef.backendId = String(probeOpts.backendId || '')
@@ -349,7 +361,7 @@ export function createProbeHandler(deps: ProbeHandlerDeps): { handleProbe: (args
     // 不 await：它自己带 10 分钟节拍与一页请求上限，这一拍最多多发一条请求，不该把探针的往返拉长；
     // 补进去的行落库之后客户端按库版本就能看见。探测失败 / 到点校准那两拍不调 —— 那时网络或额度正不正常，
     // 多花一条请求没有意义。
-    if (cwdRef.cwd && res && res.ok === true && res.mode !== 'calibrate' && typeof refreshClosedPulls === 'function') {
+    if (cwdRef.cwd && res && res.ok === true && res.mode !== 'calibrate' && res.mode !== 'unconfigured' && typeof refreshClosedPulls === 'function') {
       try { Promise.resolve(refreshClosedPulls(cwdRef.cwd)).catch(function (): void {}) } catch (ePR: any) {}
     }
     if (cwdRef.cwd) {

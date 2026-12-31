@@ -427,14 +427,26 @@ export function createRepoKeys(deps: RepoKeysDeps) {
     // 拿不到再扫全部远端，回答「有多个不同身份（不猜）」或「一个都没有」—— 两条谓词共用这一份结论。
     // 无身份时不缓存（远端配置随时会被改，人下一次重新检查要能看到刚改的结果），所以这一步可能扫第二遍；
     // 那是本地读、不花出站额度，比缓存一个错误结论划算。
-    // 远端列表整条读不到（没有 git，配置文件也读不到）时回 null：求值侧把这一行落 pending（暂时确认不了）。
+    // 远端列表整条读不到时回 null（求值侧落 pending）；但 git 可用、只是当前目录不是 Git 仓库时，
+    // 那是明确的「没有远端」（kind:none），不能当成暂时确认不了 —— 否则面板会判 pending，
+    // 「创建并发布」向导动作不会生成，用户点了按钮没有反应。
     async function getRepoIdentity(cwd?: string) {
       const key = await canonicalKey(cwd || DEFAULT_CWD)
       const rk = await getRepoKey(cwd)
       if (rk && rk.owner && rk.name) return { kind: 'identity', owner: rk.owner, name: rk.name }
       const root = await getRepoRoot(key)
-      const urls = await remoteUrlsOf(root || key, await resolveGit())
-      return urls === null ? null : identityFromUrls(urls)
+      const execCwd = root || key
+      const git = await resolveGit()
+      const urls = await remoteUrlsOf(execCwd, git)
+      if (urls !== null) return identityFromUrls(urls)
+      if (git) {
+        try {
+          const r: any = await execProc([git, '-C', execCwd, 'rev-parse', '--is-inside-work-tree'], execCwd, 'repo-key')
+          if (r.ok && /^false\s*$/i.test(String(r.text || '').trim())) return { kind: 'none' }
+          if (!r.ok && (r.code === 128 || /not a git repository|not a work tree/i.test(String(r.error || '')))) return { kind: 'none' }
+        } catch (e) {}
+      }
+      return null
     }
   // #723（T19）：TIMEOUT_MS 一并交出去，供还读它的老调用方兜底；分档由出站两路按命令认，不再两处各写一份。
   return { resolveGh, resetGhCache, runGh, execProc, resolveGit, getHome, canonicalKey, forgetWorkspaceRootCache, getRepoRoot, getCacheDir, getRepoKey, getRepoIdentity, TIMEOUT_MS }

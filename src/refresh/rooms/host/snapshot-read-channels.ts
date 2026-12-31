@@ -175,7 +175,25 @@ export function createSnapshotReadChannels(deps: SnapshotReadChannelsDeps): {
   /** 版本查询：只回版本、工作区键、后端三格（回包键集由门禁守着）。 */
   async function handleSnapshotVersion(args: any): Promise<any> {
     const ctx = await resolveContext(args)
-    if ((ctx as ReadFailure).ok === false) return ctx
+    if ((ctx as ReadFailure).ok === false) {
+      const failure = ctx as ReadFailure
+      const why = String(failure.error || '')
+      // 还没选后端，或选了 GitHub 但目录还不是 Git 仓库 / 读不到仓库身份：没有库可读。
+      // 回版本 0 的三格成功回包，让客户端装上空快照并显示「选后端 / 创建并发布」引导；
+      // 若按 env 失败往上抛，客户端每拍版本查询失败，界面会停在「探测中 / 报错」。
+      if (failure.errorKind === 'env' && /还没选后端|认不出这个工作区的仓库身份|还没就绪/.test(why)) {
+        const raw = (args && typeof args.cwd === 'string') ? args.cwd : ''
+        let cwd = raw
+        try { cwd = String(await canonicalKey(raw)) } catch (e) {}
+        let backend = ''
+        try {
+          const sel = await selectEarly({ cwd, backendId: (args && args.backendId) || undefined })
+          backend = String((sel && sel.backendId) || '')
+        } catch (e) {}
+        return { version: 0, workspaceKey: cwd, backend }
+      }
+      return failure
+    }
     const resolved = ctx as ResolvedContext
     let version: unknown = null
     try { version = await Promise.resolve(resolved.lib.readLibraryVersion(keyOf(resolved))) } catch (e) { version = null }
